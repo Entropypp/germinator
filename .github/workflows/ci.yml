@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  micropython-syntax:
+    name: MicroPython app syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q main.py crypto data drivers fonts screens ui
+
+  pico2-build:
+    name: Pico 2 libwally firmware build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/checkout@v4
+        with:
+          repository: raspberrypi/pico-sdk
+          ref: a1438dff1d38bd9c65dbd693f0e5db4b9ae91779
+          path: ${{ runner.temp }}/pico-sdk
+          submodules: recursive
+      - name: Install ARM embedded toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Apply Pico 2 libwally compatibility patch
+        run: bash scripts/apply-libwally-patches.sh
+      - name: Configure host libwally tests
+        run: >
+          cmake -S external/libwally-core -B build/wally-host -G Ninja
+          -DWALLYCORE_ENABLE_TESTS=ON
+          -DWALLYCORE_BUILD_ELEMENTS=OFF
+          -DWALLYCORE_MINIMAL=ON
+      - name: Build and run libwally tests
+        run: |
+          cmake --build build/wally-host --parallel
+          ctest --test-dir build/wally-host --output-on-failure
+      - name: Configure Pico 2 firmware
+        run: >
+          cmake -S firmware -B build/pico2 -G Ninja
+          -DPICO_SDK_PATH=${{ runner.temp }}/pico-sdk
+          -DPICO_BOARD=pico2
+      - name: Build firmware
+        run: cmake --build build/pico2 --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seedmate-pico2-firmware
+          path: build/pico2/seedmate_pico_firmware.uf2
+          if-no-files-found: error
