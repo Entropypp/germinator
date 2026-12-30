@@ -24,8 +24,8 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q main.py crypto data drivers fonts screens ui
 
-  pico2-build:
-    name: Pico 2 libwally firmware build
+  pico2-micropython-build:
+    name: Pico 2 MicroPython with native libwally module
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,14 +33,13 @@ jobs:
           submodules: recursive
       - uses: actions/checkout@v4
         with:
-          repository: raspberrypi/pico-sdk
-          ref: a1438dff1d38bd9c65dbd693f0e5db4b9ae91779
-          path: ${{ runner.temp }}/pico-sdk
-          submodules: recursive
-      - name: Install ARM embedded toolchain
+          repository: micropython/micropython
+          ref: 8901e00870844386bdd15d3f724379e282b470d1
+          path: ${{ runner.temp }}/micropython
+      - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
+          sudo apt-get install --yes build-essential cmake gcc-arm-none-eabi libnewlib-arm-none-eabi
       - name: Apply Pico 2 libwally compatibility patch
         run: bash scripts/apply-libwally-patches.sh
       - name: Configure host libwally tests
@@ -53,15 +52,18 @@ jobs:
         run: |
           cmake --build build/wally-host --parallel
           ctest --test-dir build/wally-host --output-on-failure
-      - name: Configure Pico 2 firmware
+      - name: Initialize MicroPython RP2 submodules
+        run: make -C "${{ runner.temp }}/micropython/ports/rp2" BOARD=RPI_PICO2 submodules
+      - name: Build mpy-cross
+        run: make -C "${{ runner.temp }}/micropython/mpy-cross" -j2
+      - name: Build Pico 2 MicroPython with native crypto module
         run: >
-          cmake -S firmware -B build/pico2 -G Ninja
-          -DPICO_SDK_PATH=${{ runner.temp }}/pico-sdk
-          -DPICO_BOARD=pico2
-      - name: Build firmware
-        run: cmake --build build/pico2 --parallel
+          make -C "${{ runner.temp }}/micropython/ports/rp2"
+          BOARD=RPI_PICO2
+          USER_C_MODULES="${GITHUB_WORKSPACE}/modules/micropython.cmake"
+          -j2
       - uses: actions/upload-artifact@v4
         with:
-          name: seedmate-pico2-firmware
-          path: build/pico2/seedmate_pico_firmware.uf2
+          name: seedmate-pico2-micropython-libwally
+          path: ${{ runner.temp }}/micropython/ports/rp2/build-RPI_PICO2/firmware.uf2
           if-no-files-found: error
