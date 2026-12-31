@@ -7,10 +7,25 @@ from screens.tools.word_picker import WordPicker
 
 from fonts.font16 import Font16
 from fonts.font24 import Font24
+import time
 
 from crypto.fingerprints import master_fingerprint, validate_mnemonic
 
 from core.app_state import seed_store
+
+
+def _ticks_ms():
+    ticks_ms = getattr(time, "ticks_ms", None)
+    if ticks_ms is not None:
+        return ticks_ms()
+    return int(time.time() * 1000)
+
+
+def _ticks_diff(end, start):
+    ticks_diff = getattr(time, "ticks_diff", None)
+    if ticks_diff is not None:
+        return ticks_diff(end, start)
+    return end - start
 
 
 class RestoreSeed(Screen):
@@ -104,6 +119,9 @@ class RestoreSeed(Screen):
 
     def seed_complete(self):
 
+        print(
+            "[RESTORE DEBUG] completion started: %d words" % len(self.words)
+        )
         self.checksum_valid = False
         self.seed_id = None
         self.fingerprint = None
@@ -124,9 +142,13 @@ class RestoreSeed(Screen):
 
             self.checksum_valid = validate_mnemonic(self.words)
 
-        except (ValueError, IndexError):
+        except Exception as e:
 
             self.checksum_valid = False
+            print(
+                "[RESTORE DEBUG] checksum validation raised: %s"
+                % type(e).__name__
+            )
 
         if not self.checksum_valid:
 
@@ -150,9 +172,15 @@ class RestoreSeed(Screen):
 
         try:
 
+            fingerprint_started = _ticks_ms()
+            print("[RESTORE DEBUG] fingerprint calculation started")
             self.fingerprint = master_fingerprint(
                 self.words,
                 passphrase=""
+            )
+            print(
+                "[RESTORE DEBUG] fingerprint calculation finished: %d ms"
+                % _ticks_diff(_ticks_ms(), fingerprint_started)
             )
 
         except Exception as e:
@@ -175,11 +203,13 @@ class RestoreSeed(Screen):
 
         try:
 
+            print("[RESTORE DEBUG] saving seed started")
             self.seed_id = seed_store.add(
                 self.words,
                 fingerprint=self.fingerprint,
                 origin="restored"
             )
+            print("[RESTORE DEBUG] saving seed finished")
 
         except Exception as e:
 

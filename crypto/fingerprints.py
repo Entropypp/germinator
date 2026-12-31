@@ -1,5 +1,21 @@
 """Use the native libwally module for BIP39/BIP32 fingerprint derivation."""
 
+import time
+
+
+def _ticks_ms():
+    ticks_ms = getattr(time, "ticks_ms", None)
+    if ticks_ms is not None:
+        return ticks_ms()
+    return int(time.time() * 1000)
+
+
+def _ticks_diff(end, start):
+    ticks_diff = getattr(time, "ticks_diff", None)
+    if ticks_diff is not None:
+        return ticks_diff(end, start)
+    return end - start
+
 
 def _mnemonic_text(words):
     if len(words) not in (12, 24):
@@ -23,7 +39,15 @@ def validate_mnemonic(words):
 
     from seedmate_crypto import mnemonic_validate as native_validate
 
-    return native_validate(mnemonic)
+    print("[RESTORE DEBUG] native checksum validation started")
+    started = _ticks_ms()
+    valid = native_validate(mnemonic)
+    elapsed = _ticks_diff(_ticks_ms(), started)
+    print(
+        "[RESTORE DEBUG] native checksum validation finished: "
+        "%d ms, valid=%s" % (elapsed, valid)
+    )
+    return valid
 
 
 def fingerprint_from_seed(seed):
@@ -49,4 +73,11 @@ def master_fingerprint(words, passphrase=""):
 
     from seedmate_crypto import master_fingerprint as native_fingerprint
 
-    return native_fingerprint(mnemonic, passphrase)
+    print("[RESTORE DEBUG] native fingerprint call started")
+    started = _ticks_ms()
+    fingerprint = native_fingerprint(mnemonic, passphrase)
+    elapsed = _ticks_diff(_ticks_ms(), started)
+    print(
+        "[RESTORE DEBUG] native fingerprint call finished: %d ms" % elapsed
+    )
+    return fingerprint

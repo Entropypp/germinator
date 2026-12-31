@@ -52,12 +52,17 @@ static int seed_to_fingerprint(
     unsigned char fingerprint[BIP32_KEY_FINGERPRINT_LEN] = {0};
     static const char hex[] = "0123456789ABCDEF";
 
+    mp_printf(&mp_plat_print, "[seedmate_crypto] BIP32 derivation started\n");
     int ret = bip32_key_from_seed(
         seed, seed_length, BIP32_VER_MAIN_PRIVATE, 0, &master_key);
     if (ret == WALLY_OK) {
         ret = bip32_key_get_fingerprint(
             &master_key, fingerprint, sizeof(fingerprint));
     }
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] BIP32 derivation finished: status=%d\n",
+        ret);
     if (ret == WALLY_OK) {
         for (size_t i = 0; i < sizeof(fingerprint); ++i) {
             output[i * 2] = hex[fingerprint[i] >> 4];
@@ -83,12 +88,25 @@ static mp_obj_t seedmate_master_fingerprint(
 
     ensure_wally_initialized();
 
-    if (bip39_mnemonic_validate(NULL, mnemonic) != WALLY_OK) {
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] BIP39 checksum validation started\n");
+    int validation_ret = bip39_mnemonic_validate(NULL, mnemonic);
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] BIP39 checksum validation finished: status=%d\n",
+        validation_ret);
+    if (validation_ret != WALLY_OK) {
         mp_raise_ValueError(MP_ERROR_TEXT("invalid BIP39 mnemonic checksum"));
     }
 
+    mp_printf(&mp_plat_print, "[seedmate_crypto] BIP39 seed derivation started\n");
     int ret = bip39_mnemonic_to_seed(
         mnemonic, passphrase, seed, sizeof(seed), &written);
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] BIP39 seed derivation finished: status=%d\n",
+        ret);
     if (ret != WALLY_OK || written != sizeof(seed)) {
         secure_clear(seed, sizeof(seed));
         mp_raise_ValueError(MP_ERROR_TEXT("BIP39 seed derivation failed"));
@@ -114,8 +132,15 @@ static mp_obj_t seedmate_mnemonic_validate(mp_obj_t mnemonic_obj)
     const char *mnemonic = get_string_arg(mnemonic_obj, &mnemonic_length);
 
     ensure_wally_initialized();
-    return mp_obj_new_bool(
-        bip39_mnemonic_validate(NULL, mnemonic) == WALLY_OK);
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] standalone mnemonic validation started\n");
+    int ret = bip39_mnemonic_validate(NULL, mnemonic);
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] standalone mnemonic validation finished: status=%d\n",
+        ret);
+    return mp_obj_new_bool(ret == WALLY_OK);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(
     seedmate_mnemonic_validate_obj, seedmate_mnemonic_validate);
