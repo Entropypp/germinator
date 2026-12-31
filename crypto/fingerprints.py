@@ -34,17 +34,20 @@ def _mnemonic_text(words):
 
 
 def validate_mnemonic(words):
-    """Validate mnemonic words and checksum with the native BIP39 implementation."""
-    mnemonic = _mnemonic_text(words)
+    """Validate the BIP39 checksum using the bounded final-word candidates."""
+    print("[RESTORE DEBUG] Python checksum validation started")
+    if len(words) not in (12, 24):
+        raise ValueError("Expected 12 or 24 BIP39 words")
+    if not all(isinstance(word, str) and word for word in words):
+        raise ValueError("Mnemonic words must be non-empty strings")
 
-    from seedmate_crypto import mnemonic_validate as native_validate
+    from crypto.bip39_checksum import final_word_candidates
 
-    print("[RESTORE DEBUG] native checksum validation started")
     started = _ticks_ms()
-    valid = native_validate(mnemonic)
+    valid = words[-1].lower() in final_word_candidates(words[:-1])
     elapsed = _ticks_diff(_ticks_ms(), started)
     print(
-        "[RESTORE DEBUG] native checksum validation finished: "
+        "[RESTORE DEBUG] Python checksum validation finished: "
         "%d ms, valid=%s" % (elapsed, valid)
     )
     return valid

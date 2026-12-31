@@ -119,19 +119,6 @@ static mp_obj_t seedmate_master_fingerprint(
         "[seedmate_crypto] native fingerprint entered: mnemonic bytes=%u, passphrase bytes=%u\n",
         (unsigned)mnemonic_length,
         (unsigned)passphrase_length);
-    mp_printf(
-        &mp_plat_print,
-        "[seedmate_crypto] BIP39 checksum validation started\n");
-    int validation_ret = bip39_mnemonic_validate(NULL, mnemonic);
-    mp_printf(
-        &mp_plat_print,
-        "[seedmate_crypto] BIP39 checksum validation finished: status=%d\n",
-        validation_ret);
-    if (validation_ret != WALLY_OK) {
-        secure_free_string(inputs, inputs_length);
-        mp_raise_ValueError(MP_ERROR_TEXT("invalid BIP39 mnemonic checksum"));
-    }
-
     mp_printf(&mp_plat_print, "[seedmate_crypto] BIP39 seed derivation started\n");
     int ret = bip39_mnemonic_to_seed(
         mnemonic, passphrase, seed, sizeof(seed), &written);

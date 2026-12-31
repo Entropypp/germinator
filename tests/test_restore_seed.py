@@ -47,9 +47,6 @@ class RestoreSeedTests(unittest.TestCase):
             restore.words = words[:]
 
             with patch(
-                "screens.tools.restore_seed.validate_mnemonic",
-                return_value=True,
-            ), patch(
                 "screens.tools.restore_seed.master_fingerprint",
                 return_value="73C5DA0A",
             ):
@@ -66,9 +63,6 @@ class RestoreSeedTests(unittest.TestCase):
         restore.words = MNEMONICS[0][:-1] + ["zoo"]
 
         with patch(
-            "screens.tools.restore_seed.validate_mnemonic",
-            return_value=False,
-        ), patch(
             "screens.tools.restore_seed.master_fingerprint",
         ) as fingerprint:
             restore.seed_complete()
