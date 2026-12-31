@@ -173,9 +173,14 @@ static mp_obj_t seedmate_master_fingerprint(
     memcpy(passphrase, passphrase_data, passphrase_length);
     passphrase[passphrase_length] = '\0';
 
+    size_t mnemonic_words = mnemonic_length ? 1 : 0;
+    for (size_t i = 0; i < mnemonic_length; ++i) {
+        mnemonic_words += mnemonic[i] == ' ';
+    }
     mp_printf(
         &mp_plat_print,
-        "[seedmate_crypto] native fingerprint entered: mnemonic bytes=%u, passphrase bytes=%u\n",
+        "[seedmate_crypto] native fingerprint input: words=%u, mnemonic bytes=%u, passphrase bytes=%u\n",
+        (unsigned)mnemonic_words,
         (unsigned)mnemonic_length,
         (unsigned)passphrase_length);
     mp_printf(&mp_plat_print, "[seedmate_crypto] BIP39 seed derivation started\n");
