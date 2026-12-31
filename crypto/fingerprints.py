@@ -74,7 +74,9 @@ def master_fingerprint(words, passphrase=""):
             "Only ASCII supported; Unicode requires BIP39 NFKD normalization"
         )
 
+    print("[RESTORE DEBUG] importing seedmate_crypto")
     from seedmate_crypto import master_fingerprint as native_fingerprint
+    print("[RESTORE DEBUG] seedmate_crypto import finished")
 
     print("[RESTORE DEBUG] native fingerprint call started")
     started = _ticks_ms()

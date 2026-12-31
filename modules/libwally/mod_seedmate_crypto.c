@@ -88,12 +88,19 @@ static int seed_to_fingerprint(
 static mp_obj_t seedmate_master_fingerprint(
     mp_obj_t mnemonic_obj, mp_obj_t passphrase_obj)
 {
+    mp_printf(&mp_plat_print, "[seedmate_crypto] master_fingerprint entered\n");
     size_t mnemonic_length;
     size_t passphrase_length;
+    mp_printf(&mp_plat_print, "[seedmate_crypto] reading string arguments\n");
     const char *mnemonic_data =
         get_string_arg(mnemonic_obj, &mnemonic_length);
     const char *passphrase_data =
         get_string_arg(passphrase_obj, &passphrase_length);
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] string arguments read: mnemonic=%u bytes, passphrase=%u bytes\n",
+        (unsigned)mnemonic_length,
+        (unsigned)passphrase_length);
     unsigned char seed[BIP39_SEED_LEN_512] = {0};
     char fingerprint[8];
     size_t written = 0;
@@ -105,6 +112,7 @@ static mp_obj_t seedmate_master_fingerprint(
 
     ensure_wally_initialized();
 
+    mp_printf(&mp_plat_print, "[seedmate_crypto] allocating native input buffers\n");
     const size_t inputs_length = mnemonic_length + passphrase_length + 2;
     char *inputs = m_new(char, inputs_length);
     char *mnemonic = inputs;
