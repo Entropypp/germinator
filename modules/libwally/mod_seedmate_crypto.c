@@ -36,12 +36,22 @@ static const char *get_string_arg(mp_obj_t obj, size_t *length)
 static void ensure_wally_initialized(void)
 {
     if (!wally_initialized) {
+        mp_printf(&mp_plat_print, "[seedmate_crypto] wally_init started\n");
         if (wally_init(0) != WALLY_OK) {
             mp_raise_msg(
                 &mp_type_RuntimeError,
                 MP_ERROR_TEXT("libwally initialization failed"));
         }
         wally_initialized = true;
+        mp_printf(&mp_plat_print, "[seedmate_crypto] wally_init finished\n");
+    }
+}
+
+static void secure_free_string(char *value, size_t length)
+{
+    if (value) {
+        secure_clear(value, length);
+        m_del(char, value, length);
     }
 }
 
@@ -80,14 +90,35 @@ static mp_obj_t seedmate_master_fingerprint(
 {
     size_t mnemonic_length;
     size_t passphrase_length;
-    const char *mnemonic = get_string_arg(mnemonic_obj, &mnemonic_length);
-    const char *passphrase = get_string_arg(passphrase_obj, &passphrase_length);
+    const char *mnemonic_data =
+        get_string_arg(mnemonic_obj, &mnemonic_length);
+    const char *passphrase_data =
+        get_string_arg(passphrase_obj, &passphrase_length);
     unsigned char seed[BIP39_SEED_LEN_512] = {0};
     char fingerprint[8];
     size_t written = 0;
 
+    if (passphrase_length > SIZE_MAX - 2 ||
+        mnemonic_length > SIZE_MAX - passphrase_length - 2) {
+        mp_raise_ValueError(MP_ERROR_TEXT("BIP39 input is too long"));
+    }
+
     ensure_wally_initialized();
 
+    const size_t inputs_length = mnemonic_length + passphrase_length + 2;
+    char *inputs = m_new(char, inputs_length);
+    char *mnemonic = inputs;
+    char *passphrase = inputs + mnemonic_length + 1;
+    memcpy(mnemonic, mnemonic_data, mnemonic_length);
+    mnemonic[mnemonic_length] = '\0';
+    memcpy(passphrase, passphrase_data, passphrase_length);
+    passphrase[passphrase_length] = '\0';
+
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] native fingerprint entered: mnemonic bytes=%u, passphrase bytes=%u\n",
+        (unsigned)mnemonic_length,
+        (unsigned)passphrase_length);
     mp_printf(
         &mp_plat_print,
         "[seedmate_crypto] BIP39 checksum validation started\n");
@@ -97,6 +128,7 @@ static mp_obj_t seedmate_master_fingerprint(
         "[seedmate_crypto] BIP39 checksum validation finished: status=%d\n",
         validation_ret);
     if (validation_ret != WALLY_OK) {
+        secure_free_string(inputs, inputs_length);
         mp_raise_ValueError(MP_ERROR_TEXT("invalid BIP39 mnemonic checksum"));
     }
 
@@ -109,11 +141,13 @@ static mp_obj_t seedmate_master_fingerprint(
         ret);
     if (ret != WALLY_OK || written != sizeof(seed)) {
         secure_clear(seed, sizeof(seed));
+        secure_free_string(inputs, inputs_length);
         mp_raise_ValueError(MP_ERROR_TEXT("BIP39 seed derivation failed"));
     }
 
     ret = seed_to_fingerprint(seed, written, fingerprint);
     secure_clear(seed, sizeof(seed));
+    secure_free_string(inputs, inputs_length);
     if (ret != WALLY_OK) {
         secure_clear(fingerprint, sizeof(fingerprint));
         mp_raise_ValueError(MP_ERROR_TEXT("BIP32 fingerprint derivation failed"));
@@ -129,13 +163,25 @@ static MP_DEFINE_CONST_FUN_OBJ_2(
 static mp_obj_t seedmate_mnemonic_validate(mp_obj_t mnemonic_obj)
 {
     size_t mnemonic_length;
-    const char *mnemonic = get_string_arg(mnemonic_obj, &mnemonic_length);
+    const char *mnemonic_data =
+        get_string_arg(mnemonic_obj, &mnemonic_length);
 
     ensure_wally_initialized();
+    if (mnemonic_length == SIZE_MAX) {
+        mp_raise_ValueError(MP_ERROR_TEXT("BIP39 input is too long"));
+    }
+    char *mnemonic = m_new(char, mnemonic_length + 1);
+    memcpy(mnemonic, mnemonic_data, mnemonic_length);
+    mnemonic[mnemonic_length] = '\0';
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] native validation entered: mnemonic bytes=%u\n",
+        (unsigned)mnemonic_length);
     mp_printf(
         &mp_plat_print,
         "[seedmate_crypto] standalone mnemonic validation started\n");
     int ret = bip39_mnemonic_validate(NULL, mnemonic);
+    secure_free_string(mnemonic, mnemonic_length + 1);
     mp_printf(
         &mp_plat_print,
         "[seedmate_crypto] standalone mnemonic validation finished: status=%d\n",
