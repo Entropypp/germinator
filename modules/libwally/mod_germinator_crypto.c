@@ -1,0 +1,193 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "py/runtime.h"
+#include "wally_bip32.h"
+#include "wally_bip39.h"
+#include "wally_core.h"
+
+static bool wally_initialized;
+
+static void secure_clear(void *buffer, size_t length)
+{
+    volatile uint8_t *p = buffer;
+
+    while (length-- > 0) {
+        *p++ = 0;
+    }
+}
+
+static const char *get_string_arg(mp_obj_t obj, size_t *length)
+{
+    if (!mp_obj_is_str(obj)) {
+        mp_raise_TypeError(MP_ERROR_TEXT("expected a string"));
+    }
+
+    const char *value = mp_obj_str_get_data(obj, length);
+    if (memchr(value, '\0', *length) != NULL) {
+        mp_raise_ValueError(MP_ERROR_TEXT("embedded NUL is not supported"));
+    }
+
+    return value;
+}
+
+static void ensure_wally_initialized(void)
+{
+    if (!wally_initialized) {
+        if (wally_init(0) != WALLY_OK) {
+            mp_raise_msg(
+                &mp_type_RuntimeError,
+                MP_ERROR_TEXT("libwally initialization failed"));
+        }
+        wally_initialized = true;
+    }
+}
+
+static void secure_free_string(char *value, size_t length)
+{
+    if (value) {
+        secure_clear(value, length);
+        m_del(char, value, length);
+    }
+}
+
+static int seed_to_fingerprint(
+    const unsigned char *seed, size_t seed_length, char output[8])
+{
+    struct ext_key master_key = {0};
+    unsigned char fingerprint[BIP32_KEY_FINGERPRINT_LEN] = {0};
+    static const char hex[] = "0123456789ABCDEF";
+
+    int ret = bip32_key_from_seed(
+        seed, seed_length, BIP32_VER_MAIN_PRIVATE, 0, &master_key);
+    if (ret == WALLY_OK) {
+        ret = bip32_key_get_fingerprint(
+            &master_key, fingerprint, sizeof(fingerprint));
+    }
+    if (ret == WALLY_OK) {
+        for (size_t i = 0; i < sizeof(fingerprint); ++i) {
+            output[i * 2] = hex[fingerprint[i] >> 4];
+            output[i * 2 + 1] = hex[fingerprint[i] & 0x0f];
+        }
+    }
+
+    secure_clear(fingerprint, sizeof(fingerprint));
+    secure_clear(&master_key, sizeof(master_key));
+    return ret;
+}
+
+static mp_obj_t germinator_master_fingerprint(
+    mp_obj_t mnemonic_obj, mp_obj_t passphrase_obj)
+{
+    size_t mnemonic_length;
+    size_t passphrase_length;
+    const char *mnemonic_data =
+        get_string_arg(mnemonic_obj, &mnemonic_length);
+    const char *passphrase_data =
+        get_string_arg(passphrase_obj, &passphrase_length);
+    unsigned char seed[BIP39_SEED_LEN_512] = {0};
+    char fingerprint[8];
+    size_t written = 0;
+
+    if (passphrase_length > SIZE_MAX - 2 ||
+        mnemonic_length > SIZE_MAX - passphrase_length - 2) {
+        mp_raise_ValueError(MP_ERROR_TEXT("BIP39 input is too long"));
+    }
+
+    ensure_wally_initialized();
+
+    const size_t inputs_length = mnemonic_length + passphrase_length + 2;
+    char *inputs = m_new(char, inputs_length);
+    char *mnemonic = inputs;
+    char *passphrase = inputs + mnemonic_length + 1;
+    memcpy(mnemonic, mnemonic_data, mnemonic_length);
+    mnemonic[mnemonic_length] = '\0';
+    memcpy(passphrase, passphrase_data, passphrase_length);
+    passphrase[passphrase_length] = '\0';
+
+    int ret = bip39_mnemonic_to_seed(
+        mnemonic, passphrase, seed, sizeof(seed), &written);
+    if (ret != WALLY_OK || written != sizeof(seed)) {
+        secure_clear(seed, sizeof(seed));
+        secure_free_string(inputs, inputs_length);
+        mp_raise_ValueError(MP_ERROR_TEXT("BIP39 seed derivation failed"));
+    }
+
+    ret = seed_to_fingerprint(seed, written, fingerprint);
+    secure_clear(seed, sizeof(seed));
+    secure_free_string(inputs, inputs_length);
+    if (ret != WALLY_OK) {
+        secure_clear(fingerprint, sizeof(fingerprint));
+        mp_raise_ValueError(MP_ERROR_TEXT("BIP32 fingerprint derivation failed"));
+    }
+
+    mp_obj_t result = mp_obj_new_str(fingerprint, sizeof(fingerprint));
+    secure_clear(fingerprint, sizeof(fingerprint));
+    return result;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(
+    germinator_master_fingerprint_obj, germinator_master_fingerprint);
+
+static mp_obj_t germinator_mnemonic_validate(mp_obj_t mnemonic_obj)
+{
+    size_t mnemonic_length;
+    const char *mnemonic_data =
+        get_string_arg(mnemonic_obj, &mnemonic_length);
+
+    ensure_wally_initialized();
+    if (mnemonic_length == SIZE_MAX) {
+        mp_raise_ValueError(MP_ERROR_TEXT("BIP39 input is too long"));
+    }
+    char *mnemonic = m_new(char, mnemonic_length + 1);
+    memcpy(mnemonic, mnemonic_data, mnemonic_length);
+    mnemonic[mnemonic_length] = '\0';
+    int ret = bip39_mnemonic_validate(NULL, mnemonic);
+    secure_free_string(mnemonic, mnemonic_length + 1);
+    return mp_obj_new_bool(ret == WALLY_OK);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(
+    germinator_mnemonic_validate_obj, germinator_mnemonic_validate);
+
+static mp_obj_t germinator_fingerprint_from_seed(mp_obj_t seed_obj)
+{
+    mp_buffer_info_t seed;
+    char fingerprint[8];
+
+    mp_get_buffer_raise(seed_obj, &seed, MP_BUFFER_READ);
+    if (seed.len < 16 || seed.len > 64) {
+        mp_raise_ValueError(MP_ERROR_TEXT("seed must be 16 to 64 bytes"));
+    }
+
+    ensure_wally_initialized();
+    if (seed_to_fingerprint(seed.buf, seed.len, fingerprint) != WALLY_OK) {
+        secure_clear(fingerprint, sizeof(fingerprint));
+        mp_raise_ValueError(MP_ERROR_TEXT("BIP32 fingerprint derivation failed"));
+    }
+
+    mp_obj_t result = mp_obj_new_str(fingerprint, sizeof(fingerprint));
+    secure_clear(fingerprint, sizeof(fingerprint));
+    return result;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(
+    germinator_fingerprint_from_seed_obj, germinator_fingerprint_from_seed);
+
+static const mp_rom_map_elem_t germinator_crypto_globals_table[] = {
+    {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_germinator_crypto)},
+    {MP_ROM_QSTR(MP_QSTR_master_fingerprint),
+        MP_ROM_PTR(&germinator_master_fingerprint_obj)},
+    {MP_ROM_QSTR(MP_QSTR_mnemonic_validate),
+        MP_ROM_PTR(&germinator_mnemonic_validate_obj)},
+    {MP_ROM_QSTR(MP_QSTR_fingerprint_from_seed),
+        MP_ROM_PTR(&germinator_fingerprint_from_seed_obj)},
+};
+static MP_DEFINE_CONST_DICT(
+    germinator_crypto_globals, germinator_crypto_globals_table);
+
+const mp_obj_module_t germinator_crypto_module = {
+    .base = {&mp_type_module},
+    .globals = (mp_obj_dict_t *)&germinator_crypto_globals,
+};
+
+MP_REGISTER_MODULE(MP_QSTR_germinator_crypto, germinator_crypto_module);
