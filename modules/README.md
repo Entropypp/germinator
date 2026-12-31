@@ -6,7 +6,6 @@ PBKDF2-SHA512 and BIP32 master fingerprint derivation.
 
 The Python `crypto.fingerprints.master_fingerprint(words, passphrase)` wrapper
 preserves the show-seed UI API. The native module also exposes
-`seedmate_crypto.probe()`, `seedmate_crypto.sha256(text)`,
 `seedmate_crypto.master_fingerprint(mnemonic, passphrase)`,
 `seedmate_crypto.mnemonic_validate(mnemonic)`, and
 `seedmate_crypto.fingerprint_from_seed(seed)` for direct callers.
@@ -15,18 +14,6 @@ preserves the show-seed UI API. The native module also exposes
 from crypto.fingerprints import master_fingerprint
 fingerprint = master_fingerprint(words, passphrase="")
 ```
-
-For a lightweight native-module check at the MicroPython REPL, run:
-
-```python
-import seedmate_crypto
-print(seedmate_crypto.probe())
-print(seedmate_crypto.sha256("abc"))
-```
-
-The probe should return `native-ready-pbkdf2-round-debug`; SHA-256 should return
-`ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
-These checks do not use or display a mnemonic.
 
 Inputs must be NFKD-normalized UTF-8. The show-seed wrapper currently accepts
 ASCII only, matching the imported Python implementation. Intermediate seed and
