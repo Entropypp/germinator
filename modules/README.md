@@ -40,6 +40,9 @@ for the Pico 2 with this repository's `modules/micropython.cmake` as
 `USER_C_MODULES`. The GitHub Actions workflow does this against a pinned
 MicroPython revision and publishes `firmware.uf2`.
 
+libwally allocates with C `malloc()`, so `modules/micropython.cmake` reserves
+at least 16 KB of C heap (the RP2 port's default is none).
+
 The Python application files are not frozen into that firmware; install or
 copy them to the board separately as with the current MicroPython setup.
 The host libwally tests and cross-build verify compilation, not execution on
