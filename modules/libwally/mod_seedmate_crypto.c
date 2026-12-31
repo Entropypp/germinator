@@ -56,6 +56,15 @@ static void secure_free_string(char *value, size_t length)
     }
 }
 
+void seedmate_pbkdf2_progress(uint32_t completed, uint32_t total)
+{
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] PBKDF2 progress: %u/%u rounds\n",
+        (unsigned)completed,
+        (unsigned)total);
+}
+
 static mp_obj_t seedmate_probe(void)
 {
     mp_printf(&mp_plat_print, "[seedmate_crypto] probe entered\n");

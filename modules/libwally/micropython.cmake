@@ -7,6 +7,7 @@ add_subdirectory(
     ${CMAKE_CURRENT_LIST_DIR}/../../external/libwally-core
     ${CMAKE_BINARY_DIR}/libwally-core
 )
+target_compile_definitions(wallycore PRIVATE SEEDMATE_PBKDF2_DEBUG)
 
 add_library(usermod_seedmate_crypto INTERFACE)
 target_sources(usermod_seedmate_crypto INTERFACE

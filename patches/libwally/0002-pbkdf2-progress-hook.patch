@@ -1,0 +1,13 @@
+diff --git a/src/pbkdf2.inl b/src/pbkdf2.inl
+--- a/src/pbkdf2.inl
++++ b/src/pbkdf2.inl
+@@ -13,0 +14,4 @@
++#ifdef SEEDMATE_PBKDF2_DEBUG
++void seedmate_pbkdf2_progress(uint32_t completed, uint32_t total);
++#endif
++
+@@ -58,0 +63,4 @@
++#ifdef SEEDMATE_PBKDF2_DEBUG
++            if (((c + 2) & 0xffu) == 0)
++                seedmate_pbkdf2_progress(c + 2, cost);
++#endif
