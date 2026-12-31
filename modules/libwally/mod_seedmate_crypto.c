@@ -67,8 +67,11 @@ void seedmate_pbkdf2_progress(uint32_t completed, uint32_t total)
 
 static mp_obj_t seedmate_probe(void)
 {
-    mp_printf(&mp_plat_print, "[seedmate_crypto] probe entered\n");
-    mp_obj_t result = mp_obj_new_str("native-ready", 12);
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] probe entered: per-round PBKDF2 debug build\n");
+    const char *build_marker = "native-ready-pbkdf2-round-debug";
+    mp_obj_t result = mp_obj_new_str(build_marker, strlen(build_marker));
     mp_printf(&mp_plat_print, "[seedmate_crypto] probe finished\n");
     return result;
 }

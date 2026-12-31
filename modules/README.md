@@ -24,7 +24,7 @@ print(seedmate_crypto.probe())
 print(seedmate_crypto.sha256("abc"))
 ```
 
-The probe should return `native-ready`; SHA-256 should return
+The probe should return `native-ready-pbkdf2-round-debug`; SHA-256 should return
 `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
 These checks do not use or display a mnemonic.
 
