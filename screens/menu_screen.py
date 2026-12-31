@@ -21,7 +21,7 @@ class MenuScreen(Screen):
 
     def draw(self, lcd):
         lcd.fill(BLACK)
-        Font24.draw_text(lcd, "SEEDMATE", 10, 4, YELLOW)
+        Font24.draw_text(lcd, "GERMINATOR", 10, 4, YELLOW)
         lcd.hline(0, 40, 240, WHITE)
         start_y = 55
         for i, (label, factory) in enumerate(MENU):

@@ -1,14 +1,14 @@
 # Native crypto module
 
-The UI, screens, and Waveshare LCD driver remain Python. `seedmate_crypto` is
+The UI, screens, and Waveshare LCD driver remain Python. `germinator_crypto` is
 compiled into a custom MicroPython RP2 firmware and uses libwally for BIP39
 PBKDF2-SHA512 and BIP32 master fingerprint derivation.
 
 The Python `crypto.fingerprints.master_fingerprint(words, passphrase)` wrapper
 preserves the show-seed UI API. The native module also exposes
-`seedmate_crypto.master_fingerprint(mnemonic, passphrase)`,
-`seedmate_crypto.mnemonic_validate(mnemonic)`, and
-`seedmate_crypto.fingerprint_from_seed(seed)` for direct callers.
+`germinator_crypto.master_fingerprint(mnemonic, passphrase)`,
+`germinator_crypto.mnemonic_validate(mnemonic)`, and
+`germinator_crypto.fingerprint_from_seed(seed)` for direct callers.
 
 ```python
 from crypto.fingerprints import master_fingerprint

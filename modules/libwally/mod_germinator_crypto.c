@@ -78,7 +78,7 @@ static int seed_to_fingerprint(
     return ret;
 }
 
-static mp_obj_t seedmate_master_fingerprint(
+static mp_obj_t germinator_master_fingerprint(
     mp_obj_t mnemonic_obj, mp_obj_t passphrase_obj)
 {
     size_t mnemonic_length;
@@ -128,9 +128,9 @@ static mp_obj_t seedmate_master_fingerprint(
     return result;
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(
-    seedmate_master_fingerprint_obj, seedmate_master_fingerprint);
+    germinator_master_fingerprint_obj, germinator_master_fingerprint);
 
-static mp_obj_t seedmate_mnemonic_validate(mp_obj_t mnemonic_obj)
+static mp_obj_t germinator_mnemonic_validate(mp_obj_t mnemonic_obj)
 {
     size_t mnemonic_length;
     const char *mnemonic_data =
@@ -148,9 +148,9 @@ static mp_obj_t seedmate_mnemonic_validate(mp_obj_t mnemonic_obj)
     return mp_obj_new_bool(ret == WALLY_OK);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(
-    seedmate_mnemonic_validate_obj, seedmate_mnemonic_validate);
+    germinator_mnemonic_validate_obj, germinator_mnemonic_validate);
 
-static mp_obj_t seedmate_fingerprint_from_seed(mp_obj_t seed_obj)
+static mp_obj_t germinator_fingerprint_from_seed(mp_obj_t seed_obj)
 {
     mp_buffer_info_t seed;
     char fingerprint[8];
@@ -171,23 +171,23 @@ static mp_obj_t seedmate_fingerprint_from_seed(mp_obj_t seed_obj)
     return result;
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(
-    seedmate_fingerprint_from_seed_obj, seedmate_fingerprint_from_seed);
+    germinator_fingerprint_from_seed_obj, germinator_fingerprint_from_seed);
 
-static const mp_rom_map_elem_t seedmate_crypto_globals_table[] = {
-    {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_seedmate_crypto)},
+static const mp_rom_map_elem_t germinator_crypto_globals_table[] = {
+    {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_germinator_crypto)},
     {MP_ROM_QSTR(MP_QSTR_master_fingerprint),
-        MP_ROM_PTR(&seedmate_master_fingerprint_obj)},
+        MP_ROM_PTR(&germinator_master_fingerprint_obj)},
     {MP_ROM_QSTR(MP_QSTR_mnemonic_validate),
-        MP_ROM_PTR(&seedmate_mnemonic_validate_obj)},
+        MP_ROM_PTR(&germinator_mnemonic_validate_obj)},
     {MP_ROM_QSTR(MP_QSTR_fingerprint_from_seed),
-        MP_ROM_PTR(&seedmate_fingerprint_from_seed_obj)},
+        MP_ROM_PTR(&germinator_fingerprint_from_seed_obj)},
 };
 static MP_DEFINE_CONST_DICT(
-    seedmate_crypto_globals, seedmate_crypto_globals_table);
+    germinator_crypto_globals, germinator_crypto_globals_table);
 
-const mp_obj_module_t seedmate_crypto_module = {
+const mp_obj_module_t germinator_crypto_module = {
     .base = {&mp_type_module},
-    .globals = (mp_obj_dict_t *)&seedmate_crypto_globals,
+    .globals = (mp_obj_dict_t *)&germinator_crypto_globals,
 };
 
-MP_REGISTER_MODULE(MP_QSTR_seedmate_crypto, seedmate_crypto_module);
+MP_REGISTER_MODULE(MP_QSTR_germinator_crypto, germinator_crypto_module);

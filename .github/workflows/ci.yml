@@ -64,6 +64,6 @@ jobs:
           -j2
       - uses: actions/upload-artifact@v4
         with:
-          name: seedmate-pico2-micropython-libwally
+          name: germinator-pico2-micropython-libwally
           path: ${{ runner.temp }}/micropython/ports/rp2/build-RPI_PICO2/firmware.uf2
           if-no-files-found: error

@@ -33,7 +33,7 @@ def fingerprint_from_seed(seed):
     if not isinstance(seed, (bytes, bytearray)) or not 16 <= len(seed) <= 64:
         raise ValueError("BIP32 seed must be 16-64 bytes")
 
-    from seedmate_crypto import fingerprint_from_seed as native_fingerprint
+    from germinator_crypto import fingerprint_from_seed as native_fingerprint
 
     return native_fingerprint(seed)
 
@@ -50,6 +50,6 @@ def master_fingerprint(words, passphrase=""):
             "Only ASCII supported; Unicode requires BIP39 NFKD normalization"
         )
 
-    from seedmate_crypto import master_fingerprint as native_fingerprint
+    from germinator_crypto import master_fingerprint as native_fingerprint
 
     return native_fingerprint(mnemonic, passphrase)
