@@ -7,6 +7,7 @@
 #include "wally_bip32.h"
 #include "wally_bip39.h"
 #include "wally_core.h"
+#include "wally_crypto.h"
 
 static bool wally_initialized;
 
@@ -54,6 +55,47 @@ static void secure_free_string(char *value, size_t length)
         m_del(char, value, length);
     }
 }
+
+static mp_obj_t seedmate_probe(void)
+{
+    mp_printf(&mp_plat_print, "[seedmate_crypto] probe entered\n");
+    mp_obj_t result = mp_obj_new_str("native-ready", 12);
+    mp_printf(&mp_plat_print, "[seedmate_crypto] probe finished\n");
+    return result;
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(seedmate_probe_obj, seedmate_probe);
+
+static mp_obj_t seedmate_sha256(mp_obj_t input_obj)
+{
+    size_t input_length;
+    const char *input = get_string_arg(input_obj, &input_length);
+    unsigned char digest[SHA256_LEN] = {0};
+    char hex_digest[SHA256_LEN * 2];
+    static const char hex[] = "0123456789abcdef";
+
+    mp_printf(&mp_plat_print, "[seedmate_crypto] SHA-256 started\n");
+    int ret = wally_sha256(
+        (const unsigned char *)input, input_length, digest, sizeof(digest));
+    mp_printf(
+        &mp_plat_print,
+        "[seedmate_crypto] SHA-256 finished: status=%d\n",
+        ret);
+    if (ret != WALLY_OK) {
+        secure_clear(digest, sizeof(digest));
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("SHA-256 failed"));
+    }
+
+    for (size_t i = 0; i < sizeof(digest); ++i) {
+        hex_digest[i * 2] = hex[digest[i] >> 4];
+        hex_digest[i * 2 + 1] = hex[digest[i] & 0x0f];
+    }
+    secure_clear(digest, sizeof(digest));
+
+    mp_obj_t result = mp_obj_new_str(hex_digest, sizeof(hex_digest));
+    secure_clear(hex_digest, sizeof(hex_digest));
+    return result;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(seedmate_sha256_obj, seedmate_sha256);
 
 static int seed_to_fingerprint(
     const unsigned char *seed, size_t seed_length, char output[8])
@@ -211,6 +253,8 @@ static MP_DEFINE_CONST_FUN_OBJ_1(
 
 static const mp_rom_map_elem_t seedmate_crypto_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_seedmate_crypto)},
+    {MP_ROM_QSTR(MP_QSTR_probe), MP_ROM_PTR(&seedmate_probe_obj)},
+    {MP_ROM_QSTR(MP_QSTR_sha256), MP_ROM_PTR(&seedmate_sha256_obj)},
     {MP_ROM_QSTR(MP_QSTR_master_fingerprint),
         MP_ROM_PTR(&seedmate_master_fingerprint_obj)},
     {MP_ROM_QSTR(MP_QSTR_mnemonic_validate),
