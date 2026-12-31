@@ -426,7 +426,7 @@ class WordPicker(Screen):
         # Header
         Font24.draw_text(
             lcd,
-            "WORD",
+            "CHECKSUM" if self.is_final_word else "WORD",
             8,
             4,
             YELLOW
@@ -474,7 +474,11 @@ class WordPicker(Screen):
         available = self.available_letters()
 
         if self.is_final_word:
-            heading = "CHECKSUM LETTERS:"
+            heading = (
+                "12TH WORD CHECKSUM:"
+                if self.word_total == 12
+                else "24TH WORD CHECKSUM:"
+            )
         else:
             heading = "VALID LETTERS:"
 

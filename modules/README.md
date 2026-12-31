@@ -7,6 +7,7 @@ PBKDF2-SHA512 and BIP32 master fingerprint derivation.
 The Python `crypto.fingerprints.master_fingerprint(words, passphrase)` wrapper
 preserves the show-seed UI API. The native module also exposes
 `seedmate_crypto.master_fingerprint(mnemonic, passphrase)` and
+`seedmate_crypto.mnemonic_validate(mnemonic)` and
 `seedmate_crypto.fingerprint_from_seed(seed)` for direct callers.
 
 ```python

@@ -83,6 +83,10 @@ static mp_obj_t seedmate_master_fingerprint(
 
     ensure_wally_initialized();
 
+    if (bip39_mnemonic_validate(NULL, mnemonic) != WALLY_OK) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid BIP39 mnemonic checksum"));
+    }
+
     int ret = bip39_mnemonic_to_seed(
         mnemonic, passphrase, seed, sizeof(seed), &written);
     if (ret != WALLY_OK || written != sizeof(seed)) {
@@ -103,6 +107,18 @@ static mp_obj_t seedmate_master_fingerprint(
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(
     seedmate_master_fingerprint_obj, seedmate_master_fingerprint);
+
+static mp_obj_t seedmate_mnemonic_validate(mp_obj_t mnemonic_obj)
+{
+    size_t mnemonic_length;
+    const char *mnemonic = get_string_arg(mnemonic_obj, &mnemonic_length);
+
+    ensure_wally_initialized();
+    return mp_obj_new_bool(
+        bip39_mnemonic_validate(NULL, mnemonic) == WALLY_OK);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(
+    seedmate_mnemonic_validate_obj, seedmate_mnemonic_validate);
 
 static mp_obj_t seedmate_fingerprint_from_seed(mp_obj_t seed_obj)
 {
@@ -131,6 +147,8 @@ static const mp_rom_map_elem_t seedmate_crypto_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_seedmate_crypto)},
     {MP_ROM_QSTR(MP_QSTR_master_fingerprint),
         MP_ROM_PTR(&seedmate_master_fingerprint_obj)},
+    {MP_ROM_QSTR(MP_QSTR_mnemonic_validate),
+        MP_ROM_PTR(&seedmate_mnemonic_validate_obj)},
     {MP_ROM_QSTR(MP_QSTR_fingerprint_from_seed),
         MP_ROM_PTR(&seedmate_fingerprint_from_seed_obj)},
 };

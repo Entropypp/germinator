@@ -8,8 +8,7 @@ from screens.tools.word_picker import WordPicker
 from fonts.font16 import Font16
 from fonts.font24 import Font24
 
-from crypto.bip39_checksum import final_word_candidates
-from crypto.fingerprints import master_fingerprint
+from crypto.fingerprints import master_fingerprint, validate_mnemonic
 
 from core.app_state import seed_store
 
@@ -123,13 +122,7 @@ class RestoreSeed(Screen):
 
         try:
 
-            candidates = final_word_candidates(
-                self.words[:-1]
-            )
-
-            self.checksum_valid = (
-                self.words[-1] in candidates
-            )
+            self.checksum_valid = validate_mnemonic(self.words)
 
         except (ValueError, IndexError):
 

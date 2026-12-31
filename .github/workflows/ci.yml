@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Python sources
-        run: python -m compileall -q main.py crypto data drivers fonts screens ui
+        run: python -m compileall -q main.py core crypto data drivers fonts screens tests ui
 
   pico2-micropython-build:
     name: Pico 2 MicroPython with native libwally module
